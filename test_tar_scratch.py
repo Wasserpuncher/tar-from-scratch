@@ -56,6 +56,18 @@ class TarFromScratchTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             _split_name("x" * 300)  # unsplittable, too long for USTAR
 
+    def test_octal_fields_stay_within_the_header(self):
+        limit = 8 ** 7
+        header = build_header("a", 0, uid=limit - 1, gid=limit - 1)
+        self.assertEqual(len(header), 512)
+        self.assertEqual(int(header[108:115], 8), limit - 1)
+        for invalid in ({"uid": limit}, {"gid": limit}, {"uid": -1},
+                        {"mtime": 8 ** 11}):
+            with self.assertRaises(ValueError):
+                build_header("a", 0, **invalid)
+        with self.assertRaises(ValueError):
+            build_header("a", 8 ** 11)
+
     def test_checksum_is_valid_octal(self):
         h = build_header("f", 10, mtime=1)
         # field is "NNNNNN\0 " — six octal digits, NUL, space
