@@ -25,6 +25,8 @@ _VERSION = b"00"
 
 def _octal(value: int, width: int) -> bytes:
     """Octal ASCII in a field of *width* bytes: (width-1) digits then a NUL."""
+    if not 0 <= value < 8 ** (width - 1):
+        raise ValueError(f"number does not fit in a {width}-byte USTAR field")
     return ("%0*o" % (width - 1, value)).encode("ascii") + b"\x00"
 
 
